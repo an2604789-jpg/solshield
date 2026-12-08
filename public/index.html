@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google" content="notranslate">
+  <title>SolShield — Pre-Swap Safety Check &amp; Wallet Slippage Receipt</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/shield-icon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">
+        <img src="/assets/shield-icon.svg" alt="" width="32" height="32" class="brand-icon">
+        <span class="brand-wordmark">SolShield</span>
+      </a>
+      <div class="topbar-actions">
+        <span id="statusBadge" class="status-badge status-neutral" aria-live="polite">Checking mode...</span>
+        <button id="connectWalletBtn" type="button" class="btn btn-secondary">Connect wallet</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero" aria-labelledby="heroHeading">
+      <div class="hero-copy">
+        <h1 id="heroHeading">Check a Solana token before you swap, or audit past wallet slippage.</h1>
+        <p class="hero-subtitle">
+          Plain-language safety verdicts, pool-by-pool price impact, and minute-OHLCV slippage receipts powered by CoinGecko Onchain API.
+        </p>
+      </div>
+
+      <form id="lookupForm" class="search-card" novalidate>
+        <div class="search-top-row">
+          <div class="segmented" role="group" aria-label="Address lookup mode">
+            <button type="button" class="seg-btn active" data-mode="auto">Auto</button>
+            <button type="button" class="seg-btn" data-mode="token">Token</button>
+            <button type="button" class="seg-btn" data-mode="wallet">Wallet</button>
+          </div>
+
+          <div class="trade-size-group" role="group" aria-label="Intended USD trade size">
+            <span class="control-label">Trade size</span>
+            <button type="button" class="size-btn" data-size="100">$100</button>
+            <button type="button" class="size-btn active" data-size="500">$500</button>
+            <button type="button" class="size-btn" data-size="2500">$2,500</button>
+            <button type="button" class="size-btn" data-size="10000">$10,000</button>
+          </div>
+        </div>
+
+        <div class="search-input-row">
+          <label for="addressInput" class="sr-only">Solana token mint or wallet address</label>
+          <input
+            id="addressInput"
+            name="address"
+            type="text"
+            class="address-input"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Paste a Solana token mint or wallet address (e.g. DezXAZ8z...PB263)"
+          >
+          <button id="submitBtn" type="submit" class="btn btn-primary">Run shield</button>
+        </div>
+
+        <div class="preset-row" aria-label="Quick presets">
+          <span class="control-label">Try</span>
+          <button type="button" class="chip" data-kind="token" data-address="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK token</button>
+          <button type="button" class="chip" data-kind="token" data-address="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP token</button>
+          <button type="button" class="chip" data-kind="token" data-address="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF token</button>
+          <button type="button" class="chip" data-kind="wallet" data-address="2Z4H42c3fvSuhW6qzxxjdq3RwwQTKe2aEPj7JLviq5jq">Sample trader wallet</button>
+          <button type="button" id="useConnectedWalletChip" class="chip hidden">My connected wallet</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="noticeRegion" class="notice-region hidden" aria-live="polite"></section>
+    <section id="loadingRegion" class="loading-region hidden" aria-live="polite">
+      <div class="loading-bar"></div>
+      <p id="loadingText" class="loading-text">Fetching CoinGecko on-chain checks...</p>
+    </section>
+    <section id="stageRegion" class="stage-region"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="attribution-group">
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" class="attrib-link">Data provided by CoinGecko</a>
+        <a href="https://www.geckoterminal.com" target="_blank" rel="noopener noreferrer" class="attrib-link">On-chain data provided by GeckoTerminal</a>
+        <a href="/actions.json" target="_blank" rel="noopener noreferrer" class="attrib-link">Solana Actions manifest</a>
+      </div>
+      <p class="disclaimer">
+        SolShield verdicts, price-impact simulations, and OHLCV slippage figures are independent analytical estimates computed from market data—not CoinGecko labels, guarantees, or financial advice.
+      </p>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
