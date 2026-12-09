@@ -12,6 +12,18 @@ import { createCoinGeckoClient, loadEnvFile } from './coingecko-client.mjs';
 import { createShieldService } from './service/shield-service.mjs';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DEFAULT_PUBLIC_DIR = path.join(ROOT_DIR, 'public');
+const DEFAULT_SNAPSHOTS_PATH = path.join(ROOT_DIR, 'data', 'snapshots.json');
+const STATIC_FILES = {
+  '/': path.join(ROOT_DIR, 'public', 'index.html'),
+  '/index.html': path.join(ROOT_DIR, 'public', 'index.html'),
+  '/styles.css': path.join(ROOT_DIR, 'public', 'styles.css'),
+  '/app.js': path.join(ROOT_DIR, 'public', 'app.js'),
+  '/charts.js': path.join(ROOT_DIR, 'public', 'charts.js'),
+  '/blink.js': path.join(ROOT_DIR, 'public', 'blink.js'),
+  '/assets/shield-icon.svg': path.join(ROOT_DIR, 'public', 'assets', 'shield-icon.svg'),
+  '/assets/shield-icon.png': path.join(ROOT_DIR, 'public', 'assets', 'shield-icon.png')
+};
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -105,11 +117,17 @@ function handleError(res, err, extraHeaders = {}) {
 }
 
 async function serveStaticFile(res, publicDir, pathname) {
-  const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
-  const resolved = path.resolve(publicDir, relative);
-  if (!resolved.startsWith(publicDir + path.sep) && resolved !== path.join(publicDir, 'index.html')) {
-    sendJson(res, 403, { error: 'FORBIDDEN' });
-    return;
+  const usingDefaultPublic = path.resolve(publicDir) === DEFAULT_PUBLIC_DIR;
+  let resolved;
+  if (usingDefaultPublic && STATIC_FILES[pathname]) {
+    resolved = STATIC_FILES[pathname];
+  } else {
+    const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    resolved = path.resolve(publicDir, relative);
+    if (!resolved.startsWith(publicDir + path.sep) && resolved !== path.join(publicDir, 'index.html')) {
+      sendJson(res, 403, { error: 'FORBIDDEN' });
+      return;
+    }
   }
   try {
     const stat = await fs.stat(resolved);
@@ -138,8 +156,8 @@ export function createApp({
   env,
   fetchImpl = globalThis.fetch,
   rpcFetchImpl = globalThis.fetch,
-  publicDir = path.join(ROOT_DIR, 'public'),
-  snapshotsPath = path.join(ROOT_DIR, 'data/snapshots.json')
+  publicDir = DEFAULT_PUBLIC_DIR,
+  snapshotsPath = DEFAULT_SNAPSHOTS_PATH
 } = {}) {
   const runtimeEnv = env ?? loadEnvFile(path.join(ROOT_DIR, '.env'), { ...process.env });
   const rpcUrl = runtimeEnv.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
@@ -255,6 +273,25 @@ export function createApp({
       handleError(res, err, extraHeaders);
     }
   };
+}
+
+let defaultApp = null;
+
+export default async function handler(req, res) {
+  try {
+    if (!defaultApp) {
+      defaultApp = createApp();
+    }
+    await defaultApp(req, res);
+  } catch (err) {
+    console.error('SolShield unhandled handler error:', err);
+    if (!res.headersSent) {
+      sendJson(res, 500, {
+        error: 'HANDLER_FAILED',
+        message: err?.message || 'Unhandled server error'
+      });
+    }
+  }
 }
 
 const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

@@ -4,7 +4,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { Transaction } from '@solana/web3.js';
-import { createApp } from '../src/shield-app.mjs';
+import defaultHandler, { createApp } from '../src/server.mjs';
 
 const MINT = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
 const WALLET = '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin';
@@ -250,6 +250,15 @@ describe('HTTP API integration tests', () => {
       const rewrittenAction = await fetch(`${baseUrl}/api/index.mjs?__path=/api/actions/shield&mint=${MINT}&tradeUsd=500`);
       assert.equal(rewrittenAction.status, 200);
       assert.equal((await rewrittenAction.json()).type, 'action');
+    });
+
+    await withServer(defaultHandler, async (baseUrl) => {
+      const homeRes = await fetch(`${baseUrl}/`);
+      assert.equal(homeRes.status, 200);
+      const healthRes = await fetch(`${baseUrl}/api/health`);
+      assert.equal(healthRes.status, 200);
+      const manifestRes = await fetch(`${baseUrl}/actions.json`);
+      assert.equal(manifestRes.status, 200);
     });
   });
 });

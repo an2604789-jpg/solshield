@@ -3,11 +3,12 @@
   "version": "1.0.0",
   "description": "Pre-swap Solana token safety shield, wallet minute-OHLCV slippage receipt, and Solana Actions memo attestation powered by CoinGecko Onchain API.",
   "type": "module",
+  "main": "src/server.mjs",
   "engines": {
     "node": ">=22.0.0"
   },
   "scripts": {
-    "start": "node src/shield-app.mjs",
+    "start": "node src/server.mjs",
     "test": "node --test test/*.test.mjs",
     "capture": "node scripts/capture-snapshots.mjs"
   },
