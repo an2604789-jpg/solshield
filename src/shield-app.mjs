@@ -34,6 +34,21 @@ function sendJson(res, statusCode, payload, extraHeaders = {}) {
 }
 
 async function readJsonBody(req, maxBytes = 65_536) {
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+      return req.body;
+    }
+    const text = Buffer.isBuffer(req.body) ? req.body.toString('utf8').trim() : String(req.body).trim();
+    if (!text) return {};
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw Object.assign(new Error('Malformed JSON request body'), {
+        statusCode: 400,
+        code: 'INVALID_JSON'
+      });
+    }
+  }
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
@@ -148,7 +163,14 @@ export function createApp({
 
   return async function app(req, res) {
     const url = new URL(req.url || '/', deriveBaseUrl(req, configuredBaseUrl));
-    const { pathname, searchParams } = url;
+    const { searchParams } = url;
+    const forwardedPath = searchParams.get('__path');
+    if (forwardedPath !== null) {
+      searchParams.delete('__path');
+    }
+    const pathname = forwardedPath
+      ? (forwardedPath.startsWith('/') ? forwardedPath : `/${forwardedPath}`)
+      : url.pathname;
     const method = (req.method || 'GET').toUpperCase();
 
     if (pathname === '/actions.json' || pathname.startsWith('/api/actions/')) {

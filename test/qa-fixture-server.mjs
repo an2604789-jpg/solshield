@@ -1,9 +1,9 @@
 /**
  * Test-only browser QA server using schema-accurate mock CoinGecko & Solana RPC responses.
- * NEVER imported by src/server.mjs or npm start.
+ * NEVER imported by src/shield-app.mjs or npm start.
  */
 import http from 'node:http';
-import { createApp } from '../src/server.mjs';
+import { createApp } from '../src/shield-app.mjs';
 
 const BONK = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
 const JUP = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';

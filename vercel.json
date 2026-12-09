@@ -2,11 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/index.mjs": {
-      "maxDuration": 30
+      "includeFiles": "{data/**,public/**,src/**}"
     }
   },
   "rewrites": [
-    { "source": "/actions.json", "destination": "/api/index.mjs" },
-    { "source": "/api/(.*)", "destination": "/api/index.mjs" }
+    { "source": "/actions.json", "destination": "/api/index.mjs?__path=/actions.json" },
+    { "source": "/api/(.*)", "destination": "/api/index.mjs?__path=/api/$1" }
   ]
 }
