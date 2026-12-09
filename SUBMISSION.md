@@ -4,24 +4,14 @@ This guide contains everything needed to push, deploy, upload the narrated demo 
 
 ---
 
-## Morning 3-Step Launch Checklist (~5 Minutes)
+## Final Launch Checklist (Only Video Upload & Submit Remain!)
 
-1. **Refresh GitHub write auth & push `main`:**
-   The public repository `https://github.com/an2604789-jpg/solshield` is already created, and all project files (excluding `.env` and `demo/*.mp4`) are committed locally. Refresh your `gh` token with repository write access and push:
-   ```powershell
-   cd e:\muse\solshield
-   gh auth login
-   git push -u origin main
-   ```
+1. **GitHub & Live Deployment (Already Live & Verified!):**
+   - Public GitHub repo: `https://github.com/an2604789-jpg/solshield`
+   - Live HTTPS App: `https://solshield-smoky.vercel.app`
+   - Verified `/api/health` (`"mode": "live"`), `/actions.json`, `GET/POST /api/actions/shield`, `GET /api/shield/token/*`, and `GET /api/shield/wallet/*`.
 
-2. **Deploy live HTTPS URL (Vercel 1-click):**
-   - Open: [Deploy SolShield to Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fan2604789-jpg%2Fsolshield&env=COINGECKO_API_KEY)
-   - Authorize Vercel with GitHub, paste your `COINGECKO_API_KEY` from local `e:\muse\solshield\.env`, and deploy.
-   - Verify:
-     - `https://<your-vercel-app>.vercel.app/api/health` returns `{ "ok": true, "mode": "live" }`
-     - `https://<your-vercel-app>.vercel.app/actions.json` returns the Solana Actions manifest JSON.
-
-3. **Upload demo video & submit on Superteam Earn:**
+2. **Upload demo video & submit on Superteam Earn:**
    - Upload `e:\muse\solshield\demo\solshield-demo.mp4` (`85.9s`, `1280x720`, H.264/AAC narrated walkthrough with burned-in English captions) to YouTube (Unlisted) or Loom.
    - *(Optional)* Post the X tweet draft below tagging `@coingecko_api` and `@superteam`.
    - Open `https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data`, click **Submit Now**, paste the prepared fields below, check confirmation, and submit!
@@ -31,7 +21,9 @@ This guide contains everything needed to push, deploy, upload the narrated demo 
 ## Copy-Paste Answers for Superteam Earn Submission Modal
 
 ### 1. Link to Your Submission
-> Paste your **deployed Vercel Live URL** (`https://<your-vercel-app>.vercel.app`) — preferred for judges — or `https://github.com/an2604789-jpg/solshield` if submitting repo-first.
+```text
+https://solshield-smoky.vercel.app
+```
 
 ### 2. Tweet Link *(optional)*
 *(Post on X first, then paste its status URL here)*
@@ -43,6 +35,7 @@ Built SolShield for the @coingecko_api x @superteam Long Tail Hackathon (Consume
 - Wallet 1-minute OHLCV slippage receipt (find hidden execution cost + deeper pools)
 - Native Solana Actions / Blink SPL Memo v2 safety stamp
 
+Live App: https://solshield-smoky.vercel.app
 GitHub: https://github.com/an2604789-jpg/solshield
 ```
 

@@ -3,6 +3,9 @@
 **Pre-swap Solana token safety shield, wallet 1-minute OHLCV slippage receipt, and native Solana Actions attestation.**  
 Built for the **CoinGecko × Superteam Long Tail Hackathon — Consumer Apps Track**.
 
+- **Live Demo:** https://solshield-smoky.vercel.app
+- **Solana Actions Manifest:** https://solshield-smoky.vercel.app/actions.json
+
 ---
 
 ## Why SolShield
