@@ -21,8 +21,14 @@ const STATIC_FILES = {
   '/app.js': path.join(ROOT_DIR, 'public', 'app.js'),
   '/charts.js': path.join(ROOT_DIR, 'public', 'charts.js'),
   '/blink.js': path.join(ROOT_DIR, 'public', 'blink.js'),
+  '/share-card.js': path.join(ROOT_DIR, 'public', 'share-card.js'),
   '/assets/shield-icon.svg': path.join(ROOT_DIR, 'public', 'assets', 'shield-icon.svg'),
   '/assets/shield-icon.png': path.join(ROOT_DIR, 'public', 'assets', 'shield-icon.png')
+};
+const API_CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, OPTIONS',
+  'access-control-allow-headers': 'Content-Type'
 };
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -176,6 +182,7 @@ export function createApp({
   });
 
   const shieldCacheHeaders = {
+    ...API_CORS_HEADERS,
     'cache-control': 'public, s-maxage=30, stale-while-revalidate=60'
   };
 
@@ -199,9 +206,17 @@ export function createApp({
       }
     }
 
+    if (pathname === '/api/health' || pathname.startsWith('/api/shield/')) {
+      if (method === 'OPTIONS') {
+        res.writeHead(204, API_CORS_HEADERS);
+        res.end();
+        return;
+      }
+    }
+
     try {
       if (method === 'GET' && pathname === '/api/health') {
-        sendJson(res, 200, { ok: true, ...service.status() });
+        sendJson(res, 200, { ok: true, ...service.status() }, API_CORS_HEADERS);
         return;
       }
 
@@ -209,7 +224,15 @@ export function createApp({
         const rawAddr = decodeURIComponent(pathname.slice('/api/shield/resolve/'.length));
         const mode = searchParams.get('mode') || 'auto';
         const resolved = await service.resolveAddress(rawAddr, { mode });
-        sendJson(res, 200, resolved);
+        sendJson(res, 200, resolved, API_CORS_HEADERS);
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/shield/search') {
+        const q = searchParams.get('q') || '';
+        const limit = searchParams.get('limit') || '6';
+        const results = await service.searchTokens(q, { limit });
+        sendJson(res, 200, results, shieldCacheHeaders);
         return;
       }
 
@@ -269,7 +292,11 @@ export function createApp({
 
       sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
     } catch (err) {
-      const extraHeaders = pathname.startsWith('/api/actions/') ? ACTION_HEADERS : {};
+      const extraHeaders = pathname.startsWith('/api/actions/')
+        ? ACTION_HEADERS
+        : pathname === '/api/health' || pathname.startsWith('/api/shield/')
+          ? API_CORS_HEADERS
+          : {};
       handleError(res, err, extraHeaders);
     }
   };

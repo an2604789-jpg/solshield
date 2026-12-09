@@ -340,9 +340,77 @@ body {
   border-color: #FCA5A5;
 }
 
-.notice-setup {
+.notice-setup,
+.notice-info {
   background: var(--cobalt-soft);
   border-color: #BFDBFE;
+}
+
+.search-results-region {
+  margin-top: 14px;
+}
+
+.search-results-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.search-candidate-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-candidate-btn {
+  appearance: none;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.search-candidate-btn:hover {
+  border-color: var(--cobalt);
+  background: var(--cobalt-soft);
+}
+
+.search-candidate-btn.active {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: #FFFFFF;
+}
+
+.search-candidate-btn .candidate-name {
+  color: var(--ink-secondary);
+}
+
+.search-candidate-btn .candidate-meta {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.search-candidate-btn.active .candidate-name,
+.search-candidate-btn.active .candidate-meta {
+  color: #DBEAFE;
 }
 
 .notice-title {
@@ -498,6 +566,14 @@ body {
   font-size: 0.98rem;
   color: var(--ink);
   max-width: 72ch;
+}
+
+.verdict-actions {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .stat-strip {

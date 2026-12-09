@@ -4,7 +4,9 @@
 Built for the **CoinGecko × Superteam Long Tail Hackathon — Consumer Apps Track**.
 
 - **Live Demo:** https://solshield-smoky.vercel.app
+- **Demo Video (1m 26s):** https://youtu.be/pcHvxeCXsAM
 - **Solana Actions Manifest:** https://solshield-smoky.vercel.app/actions.json
+- **Chrome DEX Companion:** [extension/](extension/) (`Load unpacked` in Chrome)
 
 ---
 
@@ -13,15 +15,17 @@ Built for the **CoinGecko × Superteam Long Tail Hackathon — Consumer Apps Tra
 Most consumer Solana tools show basic balances and PnL *after* a user has already stepped on a thin pool or toxic contract. SolShield focuses on two everyday protection workflows:
 
 1. **3-Second Pre-Swap Safety Shield (`SAFE` / `CAUTION` / `HIGH RISK`):**
+   - Beginner-friendly lookup: search by plain token name/ticker (`BONK`, `POPCAT`), paste a link from Jupiter, Raydium, DexScreener, Pump.fun, Birdeye, Solscan, or GeckoTerminal, or paste any Solana mint address.
    - Evaluates any Solana token mint at your intended USD trade size (`$100`, `$500`, `$2,500`, `$10,000`).
    - Breaks down 5 plain-language checks: **Contract Authorities** (Mint & Freeze), **Pool Liquidity & Estimated Price Impact**, **Whale & Dev Concentration**, **Outlier-Filtered Recent Buy/Sell Flow**, and **7-Day Holder Trajectory**.
-   - Compares top Solana DEX pools side-by-side and estimates USD savings between the deepest pool and the shallowest pool listed.
+   - Compares top Solana DEX pools side-by-side, estimates USD savings between the deepest and shallowest listed pools, and lets users export a **1-click PNG share card**.
 2. **Wallet 1-Minute OHLCV Slippage Receipt:**
    - Connects Phantom / Solflare (or audits any pasted Solana wallet) by matching up to 8 recent clean swaps against each pool's 1-minute OHLCV opening benchmark.
-   - Reports total **adverse slippage cost** (`USD` and `bps`), checks whether deeper Solana pools currently exist today (`comparisonBasis: "current_top_pools"`), and flags held tokens with active Mint/Freeze authorities or dev/liquidity hazards.
-3. **Solana Actions / Blinks (`actions.json` + SPL Memo v2):**
+   - Reports total **adverse slippage cost** (`USD` and `bps`), checks whether deeper Solana pools currently exist today (`comparisonBasis: "current_top_pools"`), flags held tokens with active Mint/Freeze authorities or dev/liquidity hazards, and exports a shareable PNG receipt card.
+3. **Solana Actions / Blinks (`actions.json` + SPL Memo v2) & Chrome Companion (`extension/`):**
    - Exposes `GET /actions.json` and `OPTIONS/GET/POST /api/actions/shield` following Solana Actions `v2.2`.
    - Serializes a zero-transfer SPL Memo v2 transaction (`MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`) encoding the verified safety stamp on Solana mainnet (`solshield:v1|mint=...|verdict=...|score=...|tradeUsd=...|ts=...`).
+   - Includes a zero-build Manifest V3 Chrome extension ([extension/](extension/)) that auto-detects tokens on live DEX tabs and displays an inline safety badge without exposing any CoinGecko API keys.
 
 ---
 
@@ -71,6 +75,14 @@ node scripts/capture-snapshots.mjs <SOLANA_WALLET_ADDRESS>
 
 When neither `COINGECKO_API_KEY` nor a matching entry in `data/snapshots.json` is present, live API routes return an explicit HTTP `503 API_KEY_REQUIRED` setup prompt—no fabricated data is ever served.
 
+### Chrome Extension (DEX Companion)
+
+Load [extension/](extension/) directly in Chrome without any build step:
+
+1. Open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked**.
+2. Select `solshield/extension`.
+3. Visit any token or swap page on `jup.ag`, `raydium.io`, `dexscreener.com/solana/*`, `pump.fun`, `birdeye.so/token/*`, `solscan.io/token/*`, or `geckoterminal.com/solana/*` to see the floating **SolShield** pre-swap badge, or click the toolbar icon to search tokens by name, URL, or mint. The extension proxies requests exclusively through `https://solshield-smoky.vercel.app` and never ships any API key.
+
 ---
 
 ## Screenshots
@@ -105,7 +117,10 @@ All CoinGecko requests originate strictly from the server (`src/coingecko-client
   8. `/onchain/networks/solana/wallets/{address}/trades?per_page=20` — recent swaps across Solana pools (`Analyst+` tier).
   9. `/onchain/networks/solana/pools/{pool_address}/ohlcv/minute?aggregate=1&limit=15&before_timestamp={unix}` — 1-minute candle open benchmark matched to each swap's execution direction (`meta.base` / `meta.quote`), plus capped (`<= 4`) `/tokens/{mint}?include=top_pools` checks for current pool depth comparison.
 
-Requests use a bounded concurrency queue (`max 4`), `8s` timeouts, in-memory TTL caching (`60s` token/wallet, `300s` OHLCV), and `Cache-Control: public, s-maxage=30, stale-while-revalidate=60` headers for optional Vercel serverless deployment (`api/index.mjs`, `vercel.json`).
+- **Newbie Search & DEX URL Resolution (`GET /api/shield/search?q=...`):**
+  10. `/onchain/search/pools?query={q}&network=solana&include=base_token,quote_token` — powers plain-English token name/ticker search and resolves DEX pool URLs (such as DexScreener or GeckoTerminal links) to canonical Solana token mints.
+
+Requests use a bounded concurrency queue (`max 4`), `8s` timeouts, in-memory TTL caching (`60s` token/wallet/search, `300s` OHLCV), public CORS headers on read routes, and `Cache-Control: public, s-maxage=30, stale-while-revalidate=60` headers for Vercel serverless deployment (`src/server.mjs`, `vercel.json`).
 
 ---
 

@@ -27,7 +27,7 @@
       <div class="hero-copy">
         <h1 id="heroHeading">Check a Solana token before you swap, or audit past wallet slippage.</h1>
         <p class="hero-subtitle">
-          Plain-language safety verdicts, pool-by-pool price impact, and minute-OHLCV slippage receipts powered by CoinGecko Onchain API.
+          Search any Solana token by name, paste a Jupiter/DexScreener/Pump.fun link or mint address, or audit past wallet slippage.
         </p>
       </div>
 
@@ -57,7 +57,7 @@
             class="address-input"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Paste a Solana token mint or wallet address (e.g. DezXAZ8z...PB263)"
+            placeholder="Search token name (BONK, POPCAT), paste Jupiter/DexScreener link, or Solana address"
           >
           <button id="submitBtn" type="submit" class="btn btn-primary">Run shield</button>
         </div>
@@ -71,6 +71,7 @@
           <button type="button" id="useConnectedWalletChip" class="chip hidden">My connected wallet</button>
         </div>
       </form>
+      <section id="searchResultsRegion" class="search-results-region hidden" aria-live="polite"></section>
     </section>
 
     <section id="noticeRegion" class="notice-region hidden" aria-live="polite"></section>

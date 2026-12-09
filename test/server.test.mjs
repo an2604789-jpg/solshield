@@ -121,6 +121,78 @@ function makeMockCoinGeckoFetch() {
         { status: 200 }
       );
     }
+    if (url.includes('/onchain/search/pools')) {
+      const FAKE_MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+      return new Response(
+        JSON.stringify({
+          data: [
+            {
+              id: 'solana_wsol_pool',
+              type: 'pool',
+              attributes: {
+                address: 'WSOLPool111111111111111111111111111111111111',
+                name: 'SOL / USDC',
+                base_token_price_usd: '60.0',
+                reserve_in_usd: '99999999',
+                volume_usd: { h24: '50000000' }
+              },
+              relationships: {
+                base_token: { data: { id: `solana_${WSOL}`, type: 'token' } },
+                dex: { data: { id: 'raydium', type: 'dex' } }
+              }
+            },
+            {
+              id: 'solana_low_pool',
+              type: 'pool',
+              attributes: {
+                address: 'LowPool1111111111111111111111111111111111111',
+                name: 'BONK / SOL',
+                base_token_price_usd: '0.0001',
+                reserve_in_usd: '250000000',
+                volume_usd: { h24: '25' }
+              },
+              relationships: {
+                base_token: { data: { id: `solana_${FAKE_MINT}`, type: 'token' } },
+                dex: { data: { id: 'orca', type: 'dex' } }
+              }
+            },
+            {
+              id: 'solana_bonk_pool',
+              type: 'pool',
+              attributes: {
+                address: POOL,
+                name: 'Bonk / SOL',
+                base_token_price_usd: '0.00003',
+                reserve_in_usd: '1500000',
+                volume_usd: { h24: '12000000' }
+              },
+              relationships: {
+                base_token: { data: { id: `solana_${MINT}`, type: 'token' } },
+                dex: { data: { id: 'raydium', type: 'dex' } }
+              }
+            }
+          ],
+          included: [
+            {
+              id: `solana_${WSOL}`,
+              type: 'token',
+              attributes: { address: WSOL, name: 'Wrapped SOL', symbol: 'SOL', coingecko_coin_id: 'wrapped-solana' }
+            },
+            {
+              id: `solana_${FAKE_MINT}`,
+              type: 'token',
+              attributes: { address: FAKE_MINT, name: 'Spoof Bonk', symbol: 'BONK', coingecko_coin_id: null }
+            },
+            {
+              id: `solana_${MINT}`,
+              type: 'token',
+              attributes: { address: MINT, name: 'Bonk', symbol: 'BONK', coingecko_coin_id: 'bonk' }
+            }
+          ]
+        }),
+        { status: 200 }
+      );
+    }
     return new Response(JSON.stringify({ error: 'not found' }), { status: 404 });
   };
 }
@@ -241,6 +313,28 @@ describe('HTTP API integration tests', () => {
       const appJsRes = await fetch(`${baseUrl}/app.js`);
       assert.equal(appJsRes.status, 200);
       assert.ok(appJsRes.headers.get('content-type').includes('javascript'));
+
+      const shareCardRes = await fetch(`${baseUrl}/share-card.js`);
+      assert.equal(shareCardRes.status, 200);
+      assert.ok(shareCardRes.headers.get('content-type').includes('javascript'));
+
+      const searchRes = await fetch(`${baseUrl}/api/shield/search?q=BONK`);
+      assert.equal(searchRes.status, 200);
+      assert.equal(searchRes.headers.get('access-control-allow-origin'), '*');
+      const searchJson = await searchRes.json();
+      assert.equal(searchJson.query, 'BONK');
+      assert.ok(Array.isArray(searchJson.results));
+      assert.equal(searchJson.results[0].mint, MINT);
+      assert.equal(searchJson.results[0].symbol, 'BONK');
+      assert.ok(searchJson.results.every((r) => r.mint !== WSOL));
+
+      const badSearchRes = await fetch(`${baseUrl}/api/shield/search?q=a`);
+      assert.equal(badSearchRes.status, 400);
+      assert.equal(badSearchRes.headers.get('access-control-allow-origin'), '*');
+
+      const optShieldRes = await fetch(`${baseUrl}/api/shield/token/${MINT}`, { method: 'OPTIONS' });
+      assert.equal(optShieldRes.status, 204);
+      assert.equal(optShieldRes.headers.get('access-control-allow-origin'), '*');
 
       // Verify Vercel rewrite __path forwarding works identically
       const rewrittenHealth = await fetch(`${baseUrl}/api/index.mjs?__path=/api/health`);

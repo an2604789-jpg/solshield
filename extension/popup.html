@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SolShield Companion</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 380px;
+      background: #F7F8FA;
+      color: #0F172A;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .header {
+      background: #FFFFFF;
+      border-bottom: 1px solid #E2E8F0;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .brand img { width: 22px; height: 22px; border-radius: 5px; }
+    .body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    form { display: flex; gap: 6px; }
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-size: 12px;
+      background: #FFFFFF;
+      color: #0F172A;
+    }
+    button.primary {
+      background: #1D4ED8;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.primary:hover { background: #1E40AF; }
+    .sizes { display: flex; align-items: center; gap: 6px; }
+    .size-btn {
+      border: 1px solid #E2E8F0;
+      background: #FFFFFF;
+      color: #475569;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .size-btn.active { background: #EFF6FF; color: #1D4ED8; border-color: #93C5FD; }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .verdict-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .pill { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill-SAFE { background: #ECFDF5; color: #047857; }
+    .pill-CAUTION { background: #FFFBEB; color: #B45309; }
+    .pill-RISK { background: #FEF2F2; color: #DC2626; }
+    .score { font-weight: 700; font-size: 15px; font-family: ui-monospace, monospace; margin-top: 2px; text-align: right; }
+    .headline { margin: 6px 0 8px; font-size: 12px; color: #334155; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .metric-box {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .m-label { font-size: 10px; color: #64748B; }
+    .m-val { font-size: 12px; font-weight: 700; font-family: ui-monospace, monospace; }
+    .checks { display: flex; flex-direction: column; gap: 4px; }
+    .check-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      border: 1px solid #E2E8F0;
+      border-radius: 7px;
+      font-size: 11px;
+    }
+    .tag { font-weight: 700; font-size: 10px; padding: 1px 6px; border-radius: 4px; }
+    .tag-PASS { background: #ECFDF5; color: #047857; }
+    .tag-WARN { background: #FFFBEB; color: #B45309; }
+    .tag-FAIL { background: #FEF2F2; color: #DC2626; }
+    .tag-UNKNOWN { background: #F1F4F8; color: #475569; }
+    .candidates { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cand-btn {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .cand-btn.active { background: #1D4ED8; color: #FFFFFF; border-color: #1D4ED8; }
+    .footer {
+      padding: 8px 14px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #64748B;
+    }
+    .footer a { color: #1D4ED8; text-decoration: none; font-weight: 600; }
+    .muted { color: #64748B; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="icon-128.png" alt="">
+      <span>SolShield Companion</span>
+    </div>
+    <a id="openAppLink" href="https://solshield-smoky.vercel.app" target="_blank" rel="noopener noreferrer" style="color:#1D4ED8;font-weight:600;text-decoration:none;font-size:12px;">Web App -></a>
+  </header>
+
+  <main class="body">
+    <form id="searchForm">
+      <input id="queryInput" type="text" placeholder="Token name (BONK), DEX URL, or mint">
+      <button class="primary" type="submit">Check</button>
+    </form>
+
+    <div class="sizes">
+      <span class="muted">Trade size:</span>
+      <button type="button" class="size-btn" data-size="100">$100</button>
+      <button type="button" class="size-btn active" data-size="500">$500</button>
+      <button type="button" class="size-btn" data-size="2500">$2,500</button>
+    </div>
+
+    <div id="candidatesHost" class="candidates" hidden></div>
+    <div id="resultHost" class="card">
+      <div class="muted">Checking active browser tab or enter any Solana token above...</div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>Data provided by CoinGecko &amp; GeckoTerminal</span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

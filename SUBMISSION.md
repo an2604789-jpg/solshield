@@ -4,17 +4,19 @@ This guide contains everything needed to push, deploy, upload the narrated demo 
 
 ---
 
-## Final Launch Checklist (Only Video Upload & Submit Remain!)
+## Final Launch Checklist (Only Final Review & Submit Click Remain!)
 
 1. **GitHub & Live Deployment (Already Live & Verified!):**
    - Public GitHub repo: `https://github.com/an2604789-jpg/solshield`
    - Live HTTPS App: `https://solshield-smoky.vercel.app`
    - Verified `/api/health` (`"mode": "live"`), `/actions.json`, `GET/POST /api/actions/shield`, `GET /api/shield/token/*`, and `GET /api/shield/wallet/*`.
 
-2. **Upload demo video & submit on Superteam Earn:**
-   - Upload `e:\muse\solshield\demo\solshield-demo.mp4` (`85.9s`, `1280x720`, H.264/AAC narrated walkthrough with burned-in English captions) to YouTube (Unlisted) or Loom.
-   - *(Optional)* Post the X tweet draft below tagging `@coingecko_api` and `@superteam`.
-   - Open `https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data`, click **Submit Now**, paste the prepared fields below, check confirmation, and submit!
+2. **Demo Video Uploaded & Unlisted Link Verified!**
+   - Uploaded `e:\muse\solshield\demo\solshield-demo.mp4` (`85.9s`, `1280x720`, H.264/AAC narrated walkthrough) to YouTube (**Unlisted**):
+   - YouTube Demo URL: `https://youtu.be/pcHvxeCXsAM` (verified unauthenticated `oEmbed` HTTP 200).
+
+3. **Submit on Superteam Earn:**
+   - Open `https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data` (pre-filled draft already opened in browser), verify X handle / optional tweet link, check confirmation, and click **Submit**.
 
 ---
 
@@ -45,18 +47,21 @@ https://github.com/an2604789-jpg/solshield
 ```
 
 ### 4. Demo video, up to 3 minutes (YouTube, Loom or X), viewable by anyone with the link
-> Paste the YouTube (Unlisted) / Loom link after uploading `e:\muse\solshield\demo\solshield-demo.mp4` (`1m 26s`).
+```text
+https://youtu.be/pcHvxeCXsAM
+```
 
 ### 5. Project name and one-line pitch
 ```text
-SolShield — Plain-English Solana pre-swap token safety shield, 1-minute OHLCV wallet slippage receipt, and SPL Memo Blink attestation powered by CoinGecko Onchain API.
+SolShield — Beginner-friendly Solana pre-swap token safety shield (web app + MV3 Chrome DEX companion), 1-minute OHLCV wallet slippage receipt, and SPL Memo Blink attestation powered by CoinGecko Onchain API.
 ```
 
 ### 6. What role does Coingecko API play in your project?
 ```text
 CoinGecko Onchain Pro/Analyst API powers 100% of SolShield's token safety, pool depth, and wallet slippage calculations via a strict server-side proxy (COINGECKO_API_KEY never touches browser JS) with TTL caching and concurrency bounding:
 
-1. Pre-Swap Token Shield (5 endpoints):
+1. Pre-Swap Token Shield & Search (6 endpoints):
+   - /onchain/search/pools?query={q}&network=solana&include=base_token,quote_token (token name/symbol search and DEX pool link resolution)
    - /onchain/networks/solana/tokens/{mint}/info (mint_authority, freeze_authority, dev holding %, GT Score, holder distribution)
    - /onchain/networks/solana/tokens/{mint}?include=top_pools (spot price, FDV, volume, and DEX pool liquidity)
    - /onchain/networks/solana/tokens/{mint}/top_holders?holders=20 (top wallet concentrations)
@@ -93,6 +98,8 @@ Two concrete areas that could be even smoother for Solana builders:
 ### 10. Anything Else?
 ```text
 - Original build with zero bundler bloat (Node 22+ native HTTP server + @solana/web3.js + vanilla ES modules).
-- Includes 21 passing automated unit & HTTP integration tests (npm test), explicit CoinGecko & GeckoTerminal footer/API attribution, and computed-estimate disclaimers.
+- Beginner-friendly input supports token names/tickers (e.g. BONK, POPCAT), pasted DEX/explorer links (Jupiter, Raydium, DexScreener, Pump.fun, Birdeye, Solscan, GeckoTerminal), or raw Solana addresses, plus 1-click PNG share cards.
+- Includes a zero-build Manifest V3 Chrome extension (extension/) that displays a pre-swap SolShield overlay directly on live Solana DEX tabs (calling the server proxy with zero client API keys).
+- Includes automated unit & HTTP integration tests (npm test), explicit CoinGecko & GeckoTerminal footer/API attribution, and computed-estimate disclaimers.
 - Also includes verified live CoinGecko preset responses in data/snapshots.json (captured via npm run capture) so preset tokens (BONK, JUP, WIF) and the sample trader wallet remain testable even before setting an env key, while live mode works immediately when COINGECKO_API_KEY is configured.
 ```

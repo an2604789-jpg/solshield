@@ -1,11 +1,22 @@
 import { renderDistributionSvg, renderHolderTrendSvg } from './charts.js';
 import { connectBrowserWallet, renderBlinkCard } from './blink.js';
+import { downloadTokenShareCard, downloadWalletShareCard } from './share-card.js';
+
+const BASE58_CLIENT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const COMMON_QUOTE_MINTS = new Set([
+  'So11111111111111111111111111111111111111112',
+  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
+]);
+const KNOWN_DEX_HOST_RE = /^(?:www\.)?(?:jup\.ag|raydium\.io|dexscreener\.com|pump\.fun|solscan\.io|birdeye\.so|geckoterminal\.com)(?:\/|$)/i;
 
 const state = {
   mode: 'auto',
   tradeUsd: 500,
   lastAddress: '',
   lastKind: null,
+  lastQuery: '',
+  lastCandidates: null,
   wallet: { address: null, name: null }
 };
 
@@ -15,6 +26,7 @@ const els = {
   useConnectedWalletChip: document.getElementById('useConnectedWalletChip'),
   lookupForm: document.getElementById('lookupForm'),
   addressInput: document.getElementById('addressInput'),
+  searchResultsRegion: document.getElementById('searchResultsRegion'),
   noticeRegion: document.getElementById('noticeRegion'),
   loadingRegion: document.getElementById('loadingRegion'),
   loadingText: document.getElementById('loadingText'),
@@ -66,6 +78,175 @@ function clearNotice() {
   els.noticeRegion.replaceChildren();
 }
 
+function clearSearchCandidates() {
+  state.lastCandidates = null;
+  state.lastQuery = '';
+  els.searchResultsRegion.classList.add('hidden');
+  els.searchResultsRegion.replaceChildren();
+}
+
+function renderSearchCandidates(query, results, activeMint) {
+  state.lastQuery = query;
+  state.lastCandidates = results;
+  els.searchResultsRegion.replaceChildren();
+  if (!results || results.length === 0) {
+    els.searchResultsRegion.classList.add('hidden');
+    return;
+  }
+
+  const bar = el('div', 'search-results-bar');
+  const titleRow = el('div', 'search-results-header');
+  titleRow.append(
+    el('span', 'control-label', `Matches for "${query}"${results.length > 1 ? ' (click to switch)' : ''}`),
+    el('span', 'stat-label', 'Ranked by CoinGecko Solana pool depth')
+  );
+
+  const list = el('div', 'search-candidate-list');
+  for (const item of results) {
+    const btn = el(
+      'button',
+      `search-candidate-btn${item.mint === activeMint ? ' active' : ''}`
+    );
+    btn.type = 'button';
+    const liqStr = item.topReserveUsd > 0 ? fmtUsd(item.topReserveUsd, 0) : 'Snapshot';
+    btn.append(
+      el('strong', '', item.symbol),
+      el('span', 'candidate-name', ` ${item.name}`),
+      el('span', 'candidate-meta mono', ` · ${liqStr} · ${item.topDex}`)
+    );
+    btn.addEventListener('click', () => {
+      renderSearchCandidates(query, results, item.mint);
+      runLookup(item.mint, 'token', { keepCandidates: true });
+    });
+    list.appendChild(btn);
+  }
+
+  bar.append(titleRow, list);
+  els.searchResultsRegion.appendChild(bar);
+  els.searchResultsRegion.classList.remove('hidden');
+}
+
+function pickPreferredSolanaAddress(candidates) {
+  const valid = candidates.filter((c) => typeof c === 'string' && BASE58_CLIENT_RE.test(c.trim())).map((c) => c.trim());
+  if (valid.length === 0) return null;
+  return valid.find((addr) => !COMMON_QUOTE_MINTS.has(addr)) || valid[0];
+}
+
+function parseUserLookupInput(rawInput) {
+  const trimmed = String(rawInput || '').trim();
+  if (!trimmed) {
+    return { type: 'invalid', reason: 'Enter a token name, DEX URL, or Solana address.' };
+  }
+  if (BASE58_CLIENT_RE.test(trimmed)) {
+    return { type: 'address', address: trimmed, kindHint: null, extractedFromUrl: false, maybePool: false, sourceHost: null };
+  }
+  if (/^https?:\/\//i.test(trimmed) || KNOWN_DEX_HOST_RE.test(trimmed)) {
+    let parsed;
+    try {
+      parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    } catch {
+      return { type: 'invalid', reason: 'No valid Solana token or wallet address found in that URL.' };
+    }
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const segs = parsed.pathname.split('/').map((s) => {
+      try {
+        return decodeURIComponent(s);
+      } catch {
+        return s;
+      }
+    }).filter(Boolean);
+    const candidates = [];
+    let kindHint = null;
+    let maybePool = false;
+
+    if (host === 'jup.ag') {
+      kindHint = 'token';
+      for (const k of ['buy', 'outputMint', 'sell', 'inputMint']) candidates.push(parsed.searchParams.get(k));
+      const si = segs.indexOf('swap');
+      if (si !== -1 && segs[si + 1]) candidates.push(...segs[si + 1].split('-'));
+      const ti = segs.indexOf('tokens');
+      if (ti !== -1 && segs[ti + 1]) candidates.push(segs[ti + 1]);
+    } else if (host === 'raydium.io') {
+      kindHint = 'token';
+      for (const k of ['outputMint', 'outputCurrency', 'inputMint', 'inputCurrency']) candidates.push(parsed.searchParams.get(k));
+    } else if (host === 'pump.fun') {
+      kindHint = 'token';
+      const ci = segs.indexOf('coin');
+      candidates.push(ci !== -1 ? segs[ci + 1] : segs[0]);
+    } else if (host === 'solscan.io') {
+      if (segs[0] === 'token' && segs[1]) { kindHint = 'token'; candidates.push(segs[1]); }
+      else if (segs[0] === 'account' && segs[1]) { kindHint = 'wallet'; candidates.push(segs[1]); }
+    } else if (host === 'birdeye.so' && segs[0] === 'token' && segs[1]) {
+      kindHint = 'token';
+      candidates.push(segs[1]);
+    } else if (host === 'dexscreener.com' && segs[0]?.toLowerCase() === 'solana' && segs[1]) {
+      kindHint = 'token';
+      maybePool = true;
+      candidates.push(segs[1]);
+    } else if (host === 'geckoterminal.com' && segs[0]?.toLowerCase() === 'solana') {
+      if (segs[1] === 'tokens' && segs[2]) { kindHint = 'token'; candidates.push(segs[2]); }
+      else if (segs[1] === 'pools' && segs[2]) { kindHint = 'token'; maybePool = true; candidates.push(segs[2]); }
+    }
+
+    let address = pickPreferredSolanaAddress(candidates);
+    if (!address) {
+      const fallback = [...parsed.searchParams.values()];
+      for (const seg of segs) {
+        fallback.push(seg, ...seg.split('-'));
+      }
+      address = pickPreferredSolanaAddress(fallback);
+    }
+    if (!address) {
+      return { type: 'invalid', reason: 'No valid Solana token or wallet address found in that URL.' };
+    }
+    return { type: 'address', address, kindHint, extractedFromUrl: true, maybePool, sourceHost: parsed.hostname };
+  }
+
+  if (/^0x[a-fA-F0-9]{10,}$/.test(trimmed)) {
+    return { type: 'invalid', reason: 'EVM (0x...) addresses are not supported — enter a Solana token name or Base58 address.' };
+  }
+
+  const cleaned = trimmed.replace(/^\$+/, '').replace(/\s+/g, ' ').trim();
+  if (cleaned.length < 2 || cleaned.length > 48 || !/[a-zA-Z0-9]/.test(cleaned)) {
+    return { type: 'invalid', reason: 'Enter at least 2 characters to search Solana tokens.' };
+  }
+  return { type: 'query', query: cleaned };
+}
+
+function buildVerdictActions({ onSharePng, shareUrl }) {
+  const row = el('div', 'verdict-actions');
+  const shareBtn = el('button', 'btn btn-secondary btn-sm', 'Save PNG share card');
+  shareBtn.type = 'button';
+  shareBtn.addEventListener('click', () => {
+    try {
+      onSharePng();
+      shareBtn.textContent = 'Saved PNG!';
+      setTimeout(() => { shareBtn.textContent = 'Save PNG share card'; }, 2000);
+    } catch (err) {
+      setNotice('error', 'Share card export failed', err?.message || 'Unable to generate PNG image.');
+    }
+  });
+
+  const copyBtn = el('button', 'btn btn-secondary btn-sm', 'Copy link');
+  copyBtn.type = 'button';
+  copyBtn.addEventListener('click', async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = 'Copy link'; }, 2000);
+      } else {
+        setNotice('info', 'Shareable URL', shareUrl);
+      }
+    } catch {
+      setNotice('info', 'Shareable URL', shareUrl);
+    }
+  });
+
+  row.append(shareBtn, copyBtn);
+  return row;
+}
+
 function setLoading(isLoading, message = 'Fetching CoinGecko on-chain checks...') {
   els.loadingText.textContent = message;
   els.loadingRegion.classList.toggle('hidden', !isLoading);
@@ -95,7 +276,7 @@ function renderEmptyLanding(health) {
       'card-caption',
       health.mode === 'setup_required'
         ? 'No COINGECKO_API_KEY was found in .env and no captured snapshots exist in data/snapshots.json. Add your key in .env and restart the server, or run npm run capture.'
-        : 'Choose a preset above or paste any 32-byte Solana mint or wallet address to evaluate safety checks and execution slippage.'
+        : 'Choose a preset above, search any token by name (like POPCAT or JUP), paste a DEX link, or enter a Solana address.'
     )
   );
 
@@ -163,7 +344,14 @@ function renderTokenShield(shield) {
   );
 
   top.append(idBox, scoreBox);
-  hero.append(top, el('p', 'verdict-headline', shield.headline));
+  hero.append(
+    top,
+    el('p', 'verdict-headline', shield.headline),
+    buildVerdictActions({
+      onSharePng: () => downloadTokenShareCard(shield),
+      shareUrl: `${window.location.origin}/?token=${encodeURIComponent(shield.mint)}&tradeUsd=${encodeURIComponent(shield.tradeUsd)}`
+    })
+  );
 
   const stats = el('div', 'stat-strip');
   const metrics = [
@@ -304,7 +492,13 @@ function renderWalletReceipt(receipt) {
     el('div', 'stat-value num', `${receipt.matchedSwapsCount} / ${receipt.auditedSwapsCount}`)
   );
   top.append(left, right);
-  hero.appendChild(top);
+  hero.append(
+    top,
+    buildVerdictActions({
+      onSharePng: () => downloadWalletShareCard(receipt),
+      shareUrl: `${window.location.origin}/?wallet=${encodeURIComponent(receipt.address)}`
+    })
+  );
 
   const stats = el('div', 'stat-strip');
   const metrics = [
@@ -421,21 +615,70 @@ function renderWalletReceipt(receipt) {
   els.stageRegion.appendChild(holdCard);
 }
 
-async function runLookup(rawAddress, overrideMode = null) {
-  const addr = rawAddress.trim();
-  if (!addr) {
-    setNotice('warning', 'Address required', 'Paste a Solana token mint or wallet address first.');
+async function runLookup(rawInput, overrideMode = null, { keepCandidates = false } = {}) {
+  const parsed = parseUserLookupInput(rawInput);
+  if (parsed.type === 'invalid') {
+    setNotice('warning', 'Check your input', parsed.reason);
     return;
   }
 
-  state.lastAddress = addr;
-  els.addressInput.value = addr;
+  if (!keepCandidates) {
+    clearSearchCandidates();
+  }
   clearNotice();
 
-  const chosenMode = overrideMode || state.mode;
-  setLoading(true, 'Resolving Solana address and fetching CoinGecko data...');
+  let addr = '';
+  let chosenMode = overrideMode || state.mode;
+  let infoBanner = null;
+
+  setLoading(true, 'Resolving input and fetching CoinGecko data...');
 
   try {
+    if (parsed.type === 'query') {
+      els.addressInput.value = parsed.query;
+      setLoading(true, `Searching Solana tokens matching "${parsed.query}"...`);
+      const sRes = await fetch(`/api/shield/search?q=${encodeURIComponent(parsed.query)}&limit=6`);
+      const sJson = await sRes.json();
+      if (!sRes.ok) {
+        throw Object.assign(new Error(sJson.message || 'Token search failed'), { code: sJson.error, setupHint: sJson.setupHint });
+      }
+      if (!sJson.results || sJson.results.length === 0) {
+        setNotice(
+          'warning',
+          'No matching Solana token',
+          `No Solana pool or token matched "${parsed.query}". Try a ticker or paste a 32-byte mint address.`
+        );
+        return;
+      }
+      addr = sJson.results[0].mint;
+      chosenMode = 'token';
+      renderSearchCandidates(sJson.query || parsed.query, sJson.results, addr);
+    } else {
+      addr = parsed.address;
+      if (parsed.extractedFromUrl) {
+        if (parsed.maybePool) {
+          try {
+            const pRes = await fetch(`/api/shield/search?q=${encodeURIComponent(addr)}&limit=3`);
+            if (pRes.ok) {
+              const pJson = await pRes.json();
+              if (pJson?.results?.[0]?.mint) {
+                addr = pJson.results[0].mint;
+              }
+            }
+          } catch {
+            // Fall through using extracted address directly
+          }
+        }
+        chosenMode = overrideMode || parsed.kindHint || state.mode;
+        infoBanner = `Extracted Solana address (${shortenAddr(addr)}) from ${parsed.sourceHost}`;
+      }
+    }
+
+    state.lastAddress = addr;
+    if (parsed.type === 'address') {
+      els.addressInput.value = addr;
+    }
+
     let targetKind = chosenMode;
     let fallbackNotice = false;
 
@@ -462,6 +705,8 @@ async function runLookup(rawAddress, overrideMode = null) {
           'Snapshot Demo Mode',
           `Showing captured CoinGecko responses (${payload.capturedAt || 'verified snapshot'}). Add COINGECKO_API_KEY in .env for live arbitrary queries.`
         );
+      } else if (infoBanner) {
+        setNotice('info', 'DEX / Explorer Link Detected', infoBanner);
       }
       renderTokenShield(payload);
       state.lastKind = 'token';
@@ -474,6 +719,8 @@ async function runLookup(rawAddress, overrideMode = null) {
           'Switch to Token Check',
           () => runLookup(addr, 'token')
         );
+      } else if (infoBanner) {
+        setNotice('info', 'Explorer Link Detected', infoBanner);
       }
       setLoading(true, `Auditing wallet swaps and minute-OHLCV slippage for ${shortenAddr(addr)}...`);
       const res = await fetch(`/api/shield/wallet/${encodeURIComponent(addr)}`);
@@ -504,7 +751,7 @@ async function boot() {
     btn.addEventListener('click', () => {
       setTradeSize(Number(btn.dataset.size));
       if (state.lastAddress && state.lastKind === 'token') {
-        runLookup(state.lastAddress, 'token');
+        runLookup(state.lastAddress, 'token', { keepCandidates: true });
       }
     });
   }
@@ -549,6 +796,7 @@ async function boot() {
   const initialMint = params.get('token');
   const initialWallet = params.get('wallet');
   const initialAddr = params.get('address');
+  const initialQuery = params.get('q');
   if (params.get('tradeUsd')) {
     setTradeSize(Number(params.get('tradeUsd')) || 500);
   }
@@ -560,6 +808,8 @@ async function boot() {
     await runLookup(initialWallet, 'wallet');
   } else if (initialAddr) {
     await runLookup(initialAddr, 'auto');
+  } else if (initialQuery) {
+    await runLookup(initialQuery, 'token');
   } else {
     renderEmptyLanding(health);
   }
