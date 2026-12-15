@@ -10,6 +10,18 @@ Built for the **CoinGecko × Superteam Long Tail Hackathon — Consumer Apps Tra
 
 ---
 
+## 30-Second Judge Tour
+
+No wallet or API key needed — everything below runs on the live demo:
+
+1. **Pre-swap check (10s):** Open the [live demo](https://solshield-smoky.vercel.app) and click the **JUP token** preset. You get a plain-language verdict (`SAFE` / `CAUTION` / `HIGH RISK`, scored 0–100) for a $500 swap, backed by 5 checks: contract authorities, pool liquidity & price impact, whale/dev concentration, recent buy/sell flow, and 7-day holder trajectory. Switch the trade size to $10,000 to see the verdict react to size.
+2. **Try it like a beginner (10s):** Type `BONK` or `POPCAT` into the search box — no mint address needed — or paste a Jupiter / DexScreener / Pump.fun link and SolShield resolves it to the token.
+3. **Wallet slippage receipt (10s):** Click **Sample trader wallet**. SolShield replays the wallet's recent swaps against each pool's 1-minute OHLCV benchmark and reports what slippage actually cost, in USD and bps.
+
+Also included: a Solana Actions / Blinks endpoint (`actions.json` + SPL Memo attestation) and a Chrome extension that shows the safety badge inline on DEX pages — see below.
+
+---
+
 ## Why SolShield
 
 Most consumer Solana tools show basic balances and PnL *after* a user has already stepped on a thin pool or toxic contract. SolShield focuses on two everyday protection workflows:
